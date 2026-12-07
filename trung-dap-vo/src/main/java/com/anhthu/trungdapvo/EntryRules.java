@@ -1,6 +1,14 @@
 package com.anhthu.trungdapvo;
+import java.util.*;
 public final class EntryRules {
  private EntryRules(){}
+ public static List<String> withTraTanHouses(List<String> existing){
+  List<String> merged=new ArrayList<>(existing);
+  Set<String> seen=new HashSet<>();
+  for(String name:existing)seen.add(name.trim().toUpperCase(Locale.ROOT));
+  for(int i=1;i<=10;i++){String name="V"+i;if(seen.add(name))merged.add(name);}
+  return merged;
+ }
  public static long count(String raw) {
   if(raw==null || !raw.trim().matches("[0-9]+")) throw new IllegalArgumentException("Nhập số nguyên không âm");
   try { return Long.parseLong(raw.trim()); } catch(NumberFormatException e){throw new IllegalArgumentException("Số vượt giới hạn");}
