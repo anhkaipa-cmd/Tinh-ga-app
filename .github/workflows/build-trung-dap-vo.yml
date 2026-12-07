@@ -23,6 +23,8 @@ jobs:
           mkdir -p /tmp/egg-test
           javac -d /tmp/egg-test trung-dap-vo/src/main/java/com/anhthu/trungdapvo/EntryRules.java trung-dap-vo/tests/EntryRulesTest.java
           java -cp /tmp/egg-test EntryRulesTest
+          javac -cp /tmp/egg-test -d /tmp/egg-test trung-dap-vo/src/main/java/com/anhthu/trungdapvo/{DayRules,ExcelExport}.java trung-dap-vo/tests/DayRulesTest.java
+          java -cp /tmp/egg-test DayRulesTest
       - name: Build APK
         run: gradle --no-daemon :trung-dap-vo:assembleDebug --stacktrace
       - name: Prepare APK
