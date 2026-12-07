@@ -1,0 +1,2 @@
+# Trứng dập vỡ — bản thử nghiệm
+Ứng dụng độc lập, không thay đổi dữ liệu Tính gà. Danh mục ban đầu chỉ có Trà Tân/V1 đã được người dùng nêu; có thể thêm trại/nhà. D1 lưu dạng văn bản vì chưa xác định ý nghĩa và định dạng. HE nhận/nhập là số nguyên không âm; cảnh báo HE nhập vượt HE nhận là quy tắc tạm cần nghiệp vụ xác nhận. Không tự tính số trứng dập vỡ hoặc tỷ lệ. Dữ liệu lưu trên thiết bị. APK debug chỉ dùng thử, chưa nghiệm thu sản xuất.
