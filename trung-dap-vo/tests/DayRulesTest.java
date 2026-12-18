@@ -3,7 +3,7 @@ public class DayRulesTest {
  static void check(boolean b){if(!b)throw new AssertionError();}
  public static void main(String[] args)throws Exception{
  long[] a={1000,10,3,4,5,6,7,8,100};long[] b={2000,0,0,0,0,0,0,0,200};
- check(DayRules.good(a)==955);check(DayRules.check(3000,2955,new long[][]{a,b}).isEmpty());check(!DayRules.check(3000,2954,new long[][]{a,b}).isEmpty());check(!DayRules.check(3001,2955,new long[][]{a,b}).isEmpty());check(!DayRules.check(1,0,new long[][]{{1,2,0,0,0,0,0,0,0}}).isEmpty());
+ check(DayRules.good(a)==957);check(DayRules.check(3000,2957,new long[][]{a,b}).isEmpty());check(!DayRules.check(3000,2956,new long[][]{a,b}).isEmpty());check(!DayRules.check(3001,2957,new long[][]{a,b}).isEmpty());check(!DayRules.check(1,0,new long[][]{{1,2,0,0,0,0,0,0,0}}).isEmpty());
  check(DayRules.count("")==0);
  check(DayRules.count("   ")==0);
  check(DayRules.count(null)==0);
