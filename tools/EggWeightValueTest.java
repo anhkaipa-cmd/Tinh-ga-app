@@ -27,6 +27,23 @@ public class EggWeightValueTest {
         for(String invalid: new String[]{"4999","18001","0","-3","abc","","61,5","50000"}) {
             reject(invalid);
         }
+        // Machine 31: three valid readings, no production date.
+        if(!EggWeightValue.exportIssue(2000,0,"31","D1","28",
+                10120,10030,10110).isEmpty()) throw new AssertionError("Missing production date must not exclude machine 31");
+        if(!EggWeightValue.exportIssue(2000,1000,"31","D1","28",
+                10120,10030,10110).isEmpty()) throw new AssertionError("Valid production date rejected");
+        if(EggWeightValue.exportIssue(2000,3000,"31","D1","28",
+                10120,10030,10110).isEmpty()) throw new AssertionError("Future production date accepted");
+        if(EggWeightValue.exportIssue(2000,0,"31","D1","28",
+                10120,Double.NaN,10110).isEmpty()) throw new AssertionError("Missing weight accepted");
+        if(EggWeightValue.exportIssue(2000,0,"31","D1","121",
+                10120,10030,10110).isEmpty()) throw new AssertionError("Invalid age accepted");
+        if(EggWeightValue.exportIssue(0,0,"31","D1","28",
+                10120,10030,10110).isEmpty()) throw new AssertionError("Missing incubation date accepted");
+        if(EggWeightValue.exportIssue(2000,0,"","D1","28",
+                10120,10030,10110).isEmpty()) throw new AssertionError("Missing machine accepted");
+        if(EggWeightValue.exportIssue(2000,0,"31","","28",
+                10120,10030,10110).isEmpty()) throw new AssertionError("Missing house accepted");
         String display=EggWeightValue.display(11300);
         if(!display.contains("11") || !display.contains("300"))
             throw new AssertionError("Formatting incorrect: "+display);

@@ -34,6 +34,27 @@ public final class EggWeightValue {
         }
     }
 
+    /** Required fields for export; a missing production date is allowed. */
+    public static String exportIssue(long incubation, long production, String machine,
+            String house, String age, double top, double middle, double bottom) {
+        if (incubation<=0) return "thiếu ngày ấp";
+        if (production>incubation) return "ngày SX sau ngày ấp";
+        if (machine.trim().isEmpty()) return "thiếu mã máy";
+        if (house.trim().isEmpty()) return "thiếu mã nhà";
+        try {
+            int weeks=Integer.parseInt(age.trim());
+            if(weeks<1 || weeks>120) return "tuần tuổi phải từ 1–120";
+        } catch(NumberFormatException e) { return "thiếu hoặc sai tuần tuổi"; }
+        if(!valid(top)) return "thiếu hoặc sai cân Trên";
+        if(!valid(middle)) return "thiếu hoặc sai cân Giữa";
+        if(!valid(bottom)) return "thiếu hoặc sai cân Dưới";
+        return "";
+    }
+
+    private static boolean valid(double grams) {
+        return Double.isFinite(grams) && grams>=MIN_GRAMS && grams<=MAX_GRAMS;
+    }
+
     public static String display(double number) {
         NumberFormat formatter=NumberFormat.getNumberInstance(new Locale("vi","VN"));
         formatter.setGroupingUsed(true);

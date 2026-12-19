@@ -68,7 +68,7 @@ public class EggWeightActivity extends Activity {
     private static class WeightRow {
         final String id;
         EditText machine, house, age, top, middle, bottom;
-        TextView average, productionDate;
+        TextView average, productionDate, warning;
         View container;
         WeightRow(String id) { this.id=id; }
     }
@@ -140,7 +140,7 @@ public class EggWeightActivity extends Activity {
         root.addView(navigation());
         root.addView(space(12));
         // Each incubation day has its own machine-count selector below.
-        TextView guide=label("Mỗi đợt có ngày ấp và số máy riêng (tối đa 10). Mỗi máy có ngày SX, mã máy, mã nhà, tuần tuổi và 3 vị trí cân (5.000–18.000 g).",13,GREY,false);
+        TextView guide=label("Mỗi đợt có ngày ấp và số máy riêng (tối đa 10). Mỗi máy cần mã máy, mã nhà, tuần tuổi và 3 vị trí cân (5.000–18.000 g). Ngày SX có thể bổ sung sau.",13,GREY,false);
         root.addView(guide);
         root.addView(space(7));
 
@@ -382,6 +382,9 @@ public class EggWeightActivity extends Activity {
         LinearLayout.LayoutParams av=new LinearLayout.LayoutParams(-1,-2);
         av.topMargin=dp(5);
         card.addView(row.average,av);
+        row.warning=label("",12,Color.rgb(180,60,45),true);
+        card.addView(row.warning);
+        row.warning.setVisibility(View.GONE);
         updateAverage(row);
     }
 
@@ -572,19 +575,39 @@ public class EggWeightActivity extends Activity {
         return false;
     }
 
+    private String exportIssue(int day, WeightRow r) {
+        if(r.machine==null||r.house==null||r.age==null) return "chưa nhập dữ liệu";
+        return EggWeightValue.exportIssue(store.getLong("incubation_"+day,0),
+            store.getLong(machineDateKey(day,r.id),0),
+            r.machine.getText().toString(),r.house.getText().toString(),
+            r.age.getText().toString(),weight(r.top),weight(r.middle),weight(r.bottom));
+    }
+
     private boolean complete(int day, WeightRow r) {
-        if(r.machine==null||r.house==null||r.age==null) return false;
-        long incubation=store.getLong("incubation_"+day,0);
-        long production=store.getLong(machineDateKey(day,r.id),0);
-        if(incubation<=0 || production<=0 || production>incubation) return false;
-        if(r.machine.getText().toString().trim().isEmpty() || r.house.getText().toString().trim().isEmpty()) return false;
-        int age;
-        try { age=Integer.parseInt(r.age.getText().toString().trim()); }
-        catch (Exception e) { return false; }
-        return age>=1 && age<=120 &&
-            !Double.isNaN(weight(r.top)) &&
-            !Double.isNaN(weight(r.middle)) &&
-            !Double.isNaN(weight(r.bottom));
+        return exportIssue(day,r).isEmpty();
+    }
+
+    private boolean missingProduction(int day, WeightRow r) {
+        return store.getLong(machineDateKey(day,r.id),0)<=0;
+    }
+
+    private int missingProductionCount(int day) {
+        int count=0;
+        for(WeightRow row:rows[day])
+            if(complete(day,row) && missingProduction(day,row)) count++;
+        return count;
+    }
+
+    private void updateRowWarning(int day, WeightRow row) {
+        if(row.warning==null) return;
+        String issue=exportIssue(day,row);
+        String warning="";
+        if(containsData(row)) {
+            if(!issue.isEmpty()) warning="Chưa xuất: "+issue;
+            else if(missingProduction(day,row)) warning="Thiếu ngày SX • vẫn xuất Excel, để trống ngày SX";
+        }
+        row.warning.setText(warning);
+        row.warning.setVisibility(warning.isEmpty()?View.GONE:View.VISIBLE);
     }
 
     // Each completed machine can be exported, even if other machines remain blank.
@@ -599,24 +622,29 @@ public class EggWeightActivity extends Activity {
         int total=0;
         int days=0;
         for(int day=0;day<3;day++) {
-            for(WeightRow row:rows[day]) updateAverage(row);
+            for(WeightRow row:rows[day]) {
+                updateAverage(row);
+                updateRowWarning(day,row);
+            }
             int count=completedMachineCount(day);
+            int missing=missingProductionCount(day);
             total+=count;
             if(count>0) days++;
             if(dayStatusTexts[day]!=null) {
-                dayStatusTexts[day].setText(count==machineCounts[day]?
-                    "✓ Đã đủ "+count+" máy cân":
-                    "Đã nhập "+count+"/"+machineCounts[day]+" máy • có thể xuất máy đã đủ");
-                dayStatusTexts[day].setTextColor(count>0?GREEN:GREY);
+                String status="Đã nhập "+count+"/"+machineCounts[day]+" máy"+
+                    (count>0?" • có thể xuất Excel":" • chưa có máy xuất được");
+                if(missing>0) status+=" • "+missing+" máy thiếu ngày SX";
+                dayStatusTexts[day].setText(status);
+                dayStatusTexts[day].setTextColor(missing>0?Color.rgb(180,60,45):count>0?GREEN:GREY);
             }
         }
         exportButton.setVisibility(View.VISIBLE);
         exportButton.setEnabled(true);
         exportButton.setBackground(round(BLUE,12,BORDER));
         overallStatus.setText(total>0?
-            "✓ Có "+total+" máy cân đủ dữ liệu trong "+days+
-                " đợt ấp. Có thể GỬI/LƯU Excel ngay; máy chưa đủ không xuất.":
-            "Chưa có máy cân đủ dữ liệu. Nhập mã máy, nhà, tuần tuổi, ngày SX và 3 trọng lượng hợp lệ.");
+            "✓ Có "+total+" máy cân xuất được trong "+days+
+                " đợt ấp. Máy thiếu ngày SX vẫn xuất; máy thiếu dữ liệu bắt buộc không xuất.":
+            "Chưa có máy cân đủ dữ liệu. Nhập mã máy, nhà, tuần tuổi và 3 trọng lượng hợp lệ; ngày SX có thể bổ sung sau.");
         overallStatus.setTextColor(total>0?GREEN:NAVY);
     }
 
@@ -691,13 +719,14 @@ public class EggWeightActivity extends Activity {
                 available.add(day);
                 long incub=store.getLong("incubation_"+day,0);
                 labels.add(incubationHeading(incub)+
-                    " • "+count+"/"+machineCounts[day]+" máy đủ");
+                    " • "+count+"/"+machineCounts[day]+" máy xuất được"+
+                    (missingProductionCount(day)>0?" • "+missingProductionCount(day)+" thiếu ngày SX":""));
             }
         }
         if(available.isEmpty()) {
             new AlertDialog.Builder(this)
                 .setTitle("Chưa có máy cân đủ dữ liệu")
-                .setMessage("Mỗi máy cần mã máy, mã nhà, tuần tuổi, ngày sản xuất và cân Trên – Giữa – Dưới (5.000–18.000 g). Có thể xuất riêng các máy đã hoàn chỉnh, không cần nhập toàn bộ số máy đã chọn.")
+                .setMessage("Mỗi máy cần mã máy, mã nhà, tuần tuổi và cân Trên – Giữa – Dưới (5.000–18.000 g). Có thể xuất riêng các máy đã hoàn chỉnh, không cần nhập toàn bộ số máy đã chọn.")
                 .setPositiveButton("ĐÃ HIỂU",null)
                 .show();
             return;
@@ -706,7 +735,7 @@ public class EggWeightActivity extends Activity {
         java.util.Arrays.fill(selected,true);
         new AlertDialog.Builder(this)
             .setTitle("Chọn đợt ấp để xuất WLOSS")
-            .setMessage("Chỉ các máy đã nhập đủ dữ liệu được đưa vào Excel. Các máy còn trống vẫn lưu trong ứng dụng.")
+            .setMessage("Máy thiếu ngày SX vẫn được xuất nếu các dữ liệu bắt buộc hợp lệ. Máy chưa đủ dữ liệu bắt buộc vẫn lưu trong ứng dụng.")
             .setMultiChoiceItems(labels.toArray(new String[0]),selected,
                 (dialog,index,checked)->selected[index]=checked)
             .setNegativeButton("HỦY",null)
@@ -716,7 +745,7 @@ public class EggWeightActivity extends Activity {
                     Toast.makeText(this,"Hãy chọn ít nhất một đợt ấp.",Toast.LENGTH_LONG).show();
                     return;
                 }
-                buildExcel(days,true);
+                confirmExcel(days,true);
             })
             .setPositiveButton("GỬI EXCEL",(dialog,button)->{
                 ArrayList<Integer> days=selectedDays(available,selected);
@@ -724,7 +753,7 @@ public class EggWeightActivity extends Activity {
                     Toast.makeText(this,"Hãy chọn ít nhất một đợt ấp.",Toast.LENGTH_LONG).show();
                     return;
                 }
-                buildExcel(days,false);
+                confirmExcel(days,false);
             })
             .show();
     }
@@ -733,6 +762,37 @@ public class EggWeightActivity extends Activity {
         ArrayList<Integer> days=new ArrayList<>();
         for(int i=0;i<available.size();i++) if(selected[i]) days.add(available.get(i));
         return days;
+    }
+
+    private void confirmExcel(List<Integer> selectedDays,boolean saveToDevice) {
+        StringBuilder warnings=new StringBuilder();
+        for(int day:selectedDays) {
+            StringBuilder dayWarnings=new StringBuilder();
+            for(int i=0;i<rows[day].size();i++) {
+                WeightRow row=rows[day].get(i);
+                String machine=row.machine.getText().toString().trim();
+                String issue=exportIssue(day,row);
+                if(issue.isEmpty() && !missingProduction(day,row)) continue;
+                dayWarnings.append("\n• ").append(machine.isEmpty()?"Dòng cân "+(i+1):"Máy "+machine)
+                    .append(": ").append(issue.isEmpty()
+                        ?"thiếu ngày SX (vẫn xuất, ô ngày SX để trống)"
+                        :"không xuất – "+(containsData(row)?issue:"chưa nhập"));
+            }
+            if(dayWarnings.length()>0) {
+                if(warnings.length()>0) warnings.append("\n\n");
+                warnings.append(incubationHeading(store.getLong("incubation_"+day,0))).append(dayWarnings);
+            }
+        }
+        if(warnings.length()==0) {
+            buildExcel(selectedDays,saveToDevice);
+            return;
+        }
+        new AlertDialog.Builder(this)
+            .setTitle("Kiểm tra trước khi xuất Excel")
+            .setMessage(warnings.toString())
+            .setNegativeButton("KIỂM TRA LẠI",null)
+            .setPositiveButton("VẪN XUẤT",(dialog,which)->buildExcel(selectedDays,saveToDevice))
+            .show();
     }
 
     private void buildExcel(List<Integer> selectedDays,boolean saveToDevice) {
@@ -770,7 +830,7 @@ public class EggWeightActivity extends Activity {
                 long machineProduction=store.getLong(machineDateKey(day,r.id),0);
                 data.add(new XlsxExporter.Record(
                     formatDate(incub),formatDate(hatchMillis(incub)),
-                    formatDate(machineProduction),
+                    machineProduction>0?formatDate(machineProduction):"",
                     r.machine.getText().toString().trim(),
                     r.house.getText().toString().trim(),
                     Integer.parseInt(r.age.getText().toString().trim()),

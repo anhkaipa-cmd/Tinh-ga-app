@@ -115,7 +115,7 @@ public final class XlsxExporter {
         str(xml,"E2",machinesPerDay,0);
         xml.append("</row><row r=\"3\">");
         str(xml,"A3","Lưu ý",2);
-        str(xml,"B3","Ngày ấp theo đợt; ngày SX riêng cho từng máy cân",0);
+        str(xml,"B3","Ngày ấp theo đợt; ngày SX riêng từng máy (trống nếu chưa nhập)",0);
         xml.append("</row>");
         xml.append("<row r=\"4\" ht=\"32\" customHeight=\"1\">");
         String[] heads = {"Ngày ấp","Ngày ra gà","Ngày sản xuất","Máy cân","Nhà","Tuần tuổi",
@@ -130,7 +130,8 @@ public final class XlsxExporter {
             xml.append("<row r=\"").append(line).append("\">");
             str(xml,"A"+line,r.incubationDate,0);
             str(xml,"B"+line,r.hatchDate,0);
-            str(xml,"C"+line,r.productionDate,0);
+            if(r.productionDate!=null && !r.productionDate.isEmpty())
+                str(xml,"C"+line,r.productionDate,0);
             str(xml,"D"+line,r.machineId,0);
             str(xml,"E"+line,r.house,0);
             num(xml,"F"+line,r.ageWeeks,0);

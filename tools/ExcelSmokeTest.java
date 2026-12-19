@@ -58,6 +58,22 @@ public class ExcelSmokeTest {
             if(count(xml,"<row r=")!=6)
                 throw new AssertionError("Partial export should have 4 heading + 2 machine rows");
             
+            // Regression: all eight machines including machine 31 without production date.
+            List<XlsxExporter.Record> eight=new ArrayList<>();
+            String[] ids={"23","24","25","26","29","30","31","32"};
+            for(String id:ids) {
+                boolean missing=id.equals("31");
+                eight.add(new XlsxExporter.Record("11/12/2026","01/01/2027",
+                    missing?"":"05/12/2026",id,missing?"D1":"V1",28,10120,10030,10110));
+            }
+            XlsxExporter.write(file,1,"THỨ 6: 8/8",eight);
+            xml=readXml(file);
+            expect(xml,"THỨ 6: 8/8","<row r=\"11\">","r=\"D11\"","r=\"E11\"",
+                ">31</t>",">D1</t>","<v>10086.67</v>","<f>(G11+H11+I11)/3</f>",
+                "r=\"C10\"","r=\"C12\"");
+            if(count(xml,"<row r=")!=12 || xml.contains("r=\"C11\"") || xml.contains("01/01/1970"))
+                throw new AssertionError("Missing production date must be blank, with all 8 machine rows");
+
             // Three incubation dates Thursday 8, Friday 8, Saturday 5 weighings.
             List<XlsxExporter.Record> three=new ArrayList<>();
             int[] machineCounts={8,8,5};
