@@ -50,7 +50,7 @@ public class DayActivity extends Activity {
  label("Chọn các trại",20,INK,true);List<String> fs=keys(catalog);fs.remove("Bình Thuận");if(catalog.has("Bình Thuận")&&prefs.getBoolean("showBT",false))fs.add("Bình Thuận");
  for(String n:fs)checkBox(n,find(farms(),n)>=0,x->select(farms(),n,x.equals("1")));
  btn("+ Thêm trại",false,()->new AlertDialog.Builder(this).setItems(new String[]{"Bình Thuận","Trại mới"},(a,i)->{if(i==0){seed("Bình Thuận","T",8);prefs.edit().putBoolean("showBT",true).apply();save();render();}else addName("Tên trại",n->{arr(catalog,n);save();render();});}).show());
- btn("Next",true,()->{if(farms().length()==0)toast("Chọn ít nhất một trại");else go(1);});btn("Lịch sử / Xuất Excel",false,()->go(5));if(old.length()>0)label("Dữ liệu phiên bản cũ: "+old.length()+" lượt (giữ nguyên, xuất sheet riêng)",14,INK,false);
+ btn("Next",true,()->{if(farms().length()==0)toast("Chọn ít nhất một trại");else go(1);});btn("Lịch sử / Xuất Excel",false,()->go(5));btn("XÓA HẾT DỮ LIỆU ĐANG NHẬP",false,()->confirmClearCurrentDay());if(old.length()>0)label("Dữ liệu phiên bản cũ: "+old.length()+" lượt (giữ nguyên, xuất sheet riêng)",14,INK,false);
  }else if(page==1){for(int i=0;i<farms().length();i++){JSONObject a=at(farms(),i);String n=name(a);JSONArray hs=arr(a,"houses");label(n,22,INK,true);btn("Chọn tất cả "+n,false,()->{for(String x:houseNames(n))select(hs,x,true);render();});for(String x:houseNames(n))checkBox(x,find(hs,x)>=0,v->select(hs,x,v.equals("1")));btn("+ Thêm nhà "+n,false,()->addName("Mã nhà",x->{JSONArray c=arr(catalog,n);boolean exists=false;for(int j=0;j<c.length();j++)if(c.optString(j).equalsIgnoreCase(x))exists=true;if(!exists)c.put(x);save();render();}));}
  btn("Bắt đầu nhập",true,()->{for(int i=0;i<farms().length();i++)if(arr(at(farms(),i),"houses").length()==0){toast("Chọn nhà cho "+name(at(farms(),i)));return;}sortHouses();f=0;h=-1;s=0;go(2);});btn("Quay lại",false,()->go(0));
  }else if(page==2){label(name(farm())+" · "+(f+1)+"/"+farms().length()+" trại",20,INK,true);JSONObject a=h<0?farm():house();label(h<0?"TỔNG TRẠI":"Nhà "+name(a)+" · "+(h+1)+"/"+houses().length(),23,INK,true);label("Mục "+(s+1)+"/"+(h<0?2:9),14,INK,false);label(h<0?(s==0?"HE nhận tổng trại":"HE tốt tổng trại"):DayRules.FIELDS[s],28,INK,true);
@@ -58,6 +58,20 @@ public class DayActivity extends Activity {
  final int pos=s;entry=input("Để trống = 0",get(a,s),x->value(a,pos,x),true);primary=btn("Next",true,()->advance());entry.setOnEditorActionListener((v,action,event)->{if(action==EditorInfo.IME_ACTION_NEXT){advance();return true;}return false;});if(h>=0&&s>0)btn("0 — Next",false,()->{value(a,pos,"0");advance();});btn("Quay lại",false,()->backField());entry.requestFocus();entry.setSelection(entry.length());entry.post(()->{if(page==2&&entry!=null)((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(entry,InputMethodManager.SHOW_IMPLICIT);});
  }else if(page==3){review();}else if(page==4){label("Hoàn thành tất cả các trại",23,INK,true);for(int i=0;i<farms().length();i++){JSONObject a=at(farms(),i);label(name(a)+" · "+problem(a),18,problem(a).isEmpty()?INK:RED,true);final int fi=i;btn("Xem / sửa "+name(a),false,()->{f=fi;go(3);});}btn("Lưu kết quả",true,()->store());}
  else if(page==5){label("Lịch sử đã lưu",22,INK,true);for(int i=history.length()-1;i>=0;i--){JSONObject a=at(history,i);final int ix=i;btn(a.optString("date")+" · "+arr(a,"farms").length()+" trại",false,()->{new AlertDialog.Builder(this).setMessage("Mở bản đã lưu để chỉnh sửa? Nháp hiện tại sẽ được giữ riêng.").setNegativeButton("Hủy",null).setPositiveButton("Mở",(x,y)->{try{prefs.edit().putString("suspended_day_draft",d.toString()).apply();d=new JSONObject(at(history,ix).toString());f=0;go(4);}catch(Exception e){toast(e.getMessage());}}).show();});}btn("Xuất toàn bộ Excel",true,()->export("",""));btn("Xuất theo khoảng ngày",false,()->datePick(today(),x->datePick(x,y->{if(x.compareTo(y)>0)toast("Khoảng ngày không hợp lệ");else export(x,y);})));btn("Quay lại",false,()->go(0));}
+ }
+ void confirmClearCurrentDay(){
+  new AlertDialog.Builder(this)
+   .setTitle("Xóa hết dữ liệu ngày đang nhập?")
+   .setMessage("Toàn bộ trại, nhà và số liệu đang nhập của ngày này sẽ bị xóa. Ngày nhận và số chuyến được giữ nguyên. Danh sách trại/nhà đã cài, lịch sử đã lưu và các file Excel đã xuất không bị ảnh hưởng. Không thể hoàn tác.")
+   .setNegativeButton("HỦY",null)
+   .setPositiveButton("XÓA HẾT",(a,b)->clearCurrentDayDraft())
+   .show();
+ }
+ void clearCurrentDayDraft(){
+  put(d,"farms",new JSONArray());
+  f=0;h=-1;s=0;page=0;editing=false;
+  save();render();
+  toast("Đã xóa dữ liệu đang nhập của ngày "+d.optString("date"));
  }
  void advance(){JSONObject a=h<0?farm():house();try{long n=count(a,s);if(h<0&&s==1&&n>count(a,0))throw new IllegalArgumentException("HE tốt vượt HE nhận");}catch(Exception e){entry.setError(e.getMessage());return;}if(h<0){if(s==0)s=1;else{h=0;s=0;}}else if(s<8)s++;else if(h<houses().length()-1){h++;s=0;}else{hideKeyboard();if(problem(farm()).isEmpty()){nextFarm();return;}go(3);return;}go(2);}
  void hideKeyboard(){if(entry!=null)((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(entry.getWindowToken(),0);}
