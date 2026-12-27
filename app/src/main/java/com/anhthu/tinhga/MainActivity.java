@@ -1,6 +1,7 @@
 package com.anhthu.tinhga;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.SharedPreferences;
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -158,7 +159,14 @@ public class MainActivity extends Activity {
         clear.setTypeface(Typeface.DEFAULT_BOLD);
         clear.setPadding(0, 0, 0, 0);
         clear.setBackground(rounded(Color.WHITE, 10, BORDER, 1));
-        clear.setOnClickListener(v -> resetDailyData());
+        clear.setText("XÓA HẾT");
+        clear.setContentDescription("Xóa toàn bộ số liệu tính DOC của ngày hiện tại");
+        clear.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("Xóa toàn bộ dữ liệu?")
+                .setMessage("Chỉ xóa trứng dự kiến, DOC dự kiến, số lượng trứng đã nhập và các flock đang chọn. Tên flock, tỷ lệ nở và thiết lập số nhà vẫn được giữ.")
+                .setNegativeButton("HỦY", (dialog, which) -> dialog.dismiss())
+                .setPositiveButton("XÓA HẾT", (dialog, which) -> resetDailyData())
+                .show());
         LinearLayout.LayoutParams clearParams = new LinearLayout.LayoutParams(dp(46), dp(38));
         clearParams.setMarginStart(dp(6));
         bar.addView(clear, clearParams);
