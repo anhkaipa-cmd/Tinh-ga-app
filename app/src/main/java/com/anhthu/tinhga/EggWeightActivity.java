@@ -173,18 +173,6 @@ public class EggWeightActivity extends Activity {
         newWeighing.setOnClickListener(v->chooseClearWeights());
         root.addView(newWeighing,new LinearLayout.LayoutParams(-1,dp(50)));
         root.addView(label("Sau khi đã gửi/lưu Excel, chọn mục này để xóa Trên – Giữa – Dưới. Mã máy, mã nhà, tuần tuổi và ngày SX vẫn giữ để sửa lại.",12,GREY,false));
-
-        root.addView(space(7));
-        Button clearAll=new Button(this);
-        clearAll.setText("XÓA HẾT DỮ LIỆU NGÀY ẤP");
-        clearAll.setAllCaps(false);
-        clearAll.setTextSize(14);
-        clearAll.setTypeface(Typeface.DEFAULT_BOLD);
-        clearAll.setTextColor(Color.rgb(180,55,45));
-        clearAll.setBackground(round(Color.rgb(255,244,241),11,Color.rgb(235,190,184)));
-        clearAll.setOnClickListener(v->chooseClearAll());
-        root.addView(clearAll,new LinearLayout.LayoutParams(-1,dp(50)));
-        root.addView(label("Xóa mã máy, mã nhà, tuần tuổi, ngày SX và số cân của ngày đã chọn. Giữ ngày ấp, số máy và file Excel đã xuất.",12,GREY,false));
         return scroll;
     }
 
@@ -719,64 +707,6 @@ public class EggWeightActivity extends Activity {
         Toast.makeText(this,
             "Đã xóa trọng lượng. Đã giữ máy, nhà/đàn, tuần tuổi và ngày sản xuất.",
             Toast.LENGTH_LONG).show();
-    }
-
-    private void chooseClearAll() {
-        dismissKeyboard();
-        String[] labels=new String[3];
-        boolean[] selected=new boolean[3];
-        for(int day=0;day<3;day++) {
-            long incubation=store.getLong("incubation_"+day,0);
-            labels[day]=(incubation>0?incubationHeading(incubation):"Đợt "+(day+1))+
-                " • "+machineCounts[day]+" máy";
-        }
-        new AlertDialog.Builder(this)
-            .setTitle("Chọn ngày ấp cần xóa hết dữ liệu")
-            .setMultiChoiceItems(labels,selected,(dialog,index,checked)->selected[index]=checked)
-            .setNegativeButton("HỦY",null)
-            .setPositiveButton("TIẾP TỤC",(dialog,which)->{
-                int mask=0;
-                for(int day=0;day<3;day++) if(selected[day]) mask|=1<<day;
-                if(mask==0) {
-                    Toast.makeText(this,"Hãy chọn ít nhất một ngày ấp.",Toast.LENGTH_LONG).show();
-                    return;
-                }
-                final int toClear=mask;
-                new AlertDialog.Builder(this)
-                    .setTitle("Xác nhận XÓA HẾT?")
-                    .setMessage("Toàn bộ dữ liệu nhập của các máy trong ngày đã chọn sẽ bị xóa: mã máy, mã nhà, tuần tuổi, ngày sản xuất và trọng lượng Trên – Giữa – Dưới. Ngày ấp, số máy và file Excel đã xuất vẫn được giữ. Không thể hoàn tác.")
-                    .setNegativeButton("GIỮ LẠI",null)
-                    .setPositiveButton("XÓA HẾT",(confirmation,button)->clearAllDayInputs(toClear))
-                    .show();
-            })
-            .show();
-    }
-
-    private void clearAllDayInputs(int dayMask) {
-        SharedPreferences.Editor updates=store.edit();
-        int lastMask=store.getInt("last_export_days_mask",0);
-        for(int day=0;day<3;day++) {
-            if((dayMask&(1<<day))==0) continue;
-            for(WeightRow row:rows[day]) {
-                row.machine.setText("");
-                row.house.setText("");
-                row.age.setText("");
-                row.top.setText("");
-                row.middle.setText("");
-                row.bottom.setText("");
-                row.productionDate.setText("Chọn ngày SX");
-                for(String key:new String[]{"machine","house","age","top","middle","bottom"}) {
-                    updates.remove("entry_"+day+"_"+row.id+"_"+key);
-                }
-                updates.remove(machineDateKey(day,row.id));
-                updateAverage(row);
-            }
-            lastMask &= ~(1<<day);
-        }
-        updates.putInt("last_export_days_mask",lastMask);
-        updates.apply();
-        refresh();
-        Toast.makeText(this,"Đã xóa hết dữ liệu nhập của ngày đã chọn. Ngày ấp, số máy và Excel đã xuất vẫn được giữ.",Toast.LENGTH_LONG).show();
     }
 
     private void sendExcel() {
